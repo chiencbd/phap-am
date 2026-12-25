@@ -1,32 +1,72 @@
 name: Quét kinh và đưa lên mạng
 on:
-  push: { branches: [main] }
-  schedule: [{ cron: '17 19 * * 6' }]   # 2:17 sáng Chủ nhật, giờ Việt Nam
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 19 * * 6'   # 2:17 sáng Chủ nhật, giờ Việt Nam
   workflow_dispatch:
-permissions: { contents: write, pages: write, id-token: write }
-concurrency: { group: pages, cancel-in-progress: false }
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
 jobs:
-  deploy:
+  # Đưa app lên ngay với danh mục đang có, rồi mới quét kho kinh đầy đủ.
+  nhanh:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
-    environment: { name: github-pages, url: '${{ steps.page.outputs.page_url }}' }
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.json catalog.json img _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: trang-nhanh
+      - id: page
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: trang-nhanh
+  day-du:
+    needs: nhanh
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - name: Cài trình duyệt cho trang dựng bằng JavaScript
         continue-on-error: true
         run: npm i --no-save playwright && npx playwright install --with-deps chromium
       - name: Quét ph.tinhtong.vn (nếu lỗi thì giữ danh mục cũ)
         continue-on-error: true
+        shell: bash
         run: node crawler.js | tee crawl.log
-      - name: Lưu danh mục mới vào kho
+      - name: Ghi thống kê
+        if: always()
+        run: '{ echo "\`\`\`"; tail -n 60 crawl.log; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY" || true'
+      - name: Lưu danh mục mới và nhật ký quét vào kho
         run: |
-          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
-          git add catalog.json
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          tail -n 80 crawl.log > crawl-summary.txt || true
+          git add catalog.json crawl-summary.txt
           git diff --cached --quiet || { git commit -m "Cập nhật danh mục kinh" && git push; } || true
       - run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.json catalog.json img _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
+        with:
+          name: trang-day-du
       - id: page
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: trang-day-du
