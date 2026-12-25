@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Pháp Âm – Nghe kinh</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Nghe kinh Đại thừa, Nguyên thủy và trước tác của bốn vị Hòa thượng. Tắt màn hình vẫn phát, nhớ chỗ đang nghe, hẹn giờ tắt.">
+<meta name="theme-color" content="#121110">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pháp Âm">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="icon" type="image/png" href="img/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Noto+Serif:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4.6v14.8c0 .8.9 1.3 1.5.8l11.4-7.4c.6-.4.6-1.2 0-1.6L8.500 3.800C7.900 3.300 7 3.800 7 4.600z"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6.500 4h3.600v16H6.500zM13.900 4h3.600v16h-3.600z"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path fill="currentColor" d="M5 5.200v13.600c0 .7.800 1.100 1.400.7L16 13v6h2.500V5H16v6L6.400 4.500C5.800 4.100 5 4.500 5 5.200z"/></symbol>
+<symbol id="i-prev" viewBox="0 0 24 24"><path fill="currentColor" d="M19 5.200v13.600c0 .7-.8 1.100-1.400.7L8 13v6H5.500V5H8v6l9.600-6.500c.6-.4 1.400 0 1.400.7z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M12 5V2L7.500 5.500 12 9V6.500a6.500 6.500 0 1 1-6.500 6.500"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 24 24"><path d="M12 5V2l4.500 3.500L12 9V6.500a6.500 6.500 0 1 0 6.500 6.500"/></symbol>
+<symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h3.500c4.500 0 6 12 11 12H21m-2.500-2.500L21 18l-2.500 2.500M3 18h3.500c1.700 0 3-1.700 4-4m3-4c1-2.300 2.300-4 4-4H21m-2.500-2.500L21 6l-2.500 2.500"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11V9.500A3.500 3.500 0 0 1 7.500 6H20m-3-3 3 3-3 3M20 13v1.500a3.500 3.500 0 0 1-3.500 3.500H4m3 3-3-3 3-3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S4 15.300 4 9.500A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 20 9.500C20 15.300 12 20 12 20z"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h10m4-5v7m-3.500-3.500L18 20l3.500-3.500"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5zM14 20v-5h5M8.500 8.500h7M8.500 12h4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11m-4.500-4L12 15.500 16.500 11M5 20h14"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 10.300a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm7 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400zm7 0a1.700 1.700 0 1 0 0 3.400 1.700 1.700 0 0 0 0-3.400z"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13zM15.500 15.500 20.500 20.500"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M2.500 9.500C6 9 9.500 7 12 4c2.500 3 6 5 9.500 5.500M5.500 9.500V20h13V9.500M9.500 20v-6h5v6"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path d="M4 4h4v16H4zM10 4h4v16h-4zM16.500 4.800l3.400-.8 3 15.300-3.400.7z" transform="translate(-1.500 0)"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9M15 4.800v4.400M9 14.800v4.400"/></symbol>
+</defs></svg>
+
+<main id="view" tabindex="-1"></main>
+
+<div id="dock">
+  <div id="mini" hidden>
+    <button class="mini-open" data-act="open-np" aria-label="Mở trình phát"><span class="cv" id="miniCv"></span><span class="tx"><b id="miniT"></b><small id="miniS"></small></span></button>
+    <button class="ic" data-act="skip" data-s="-15" aria-label="Lùi 15 giây"><svg><use href="#i-back"/></svg><i>15</i></button>
+    <button class="ic pp" data-act="toggle" aria-label="Phát"><svg><use href="#i-play"/></svg></button>
+    <span class="bar"><i id="miniBar"></i></span>
+  </div>
+  <nav id="tabs" aria-label="Điều hướng">
+    <a href="#/" data-tab="home"><svg><use href="#i-home"/></svg>Khám phá</a>
+    <a href="#/tim" data-tab="tim"><svg><use href="#i-search"/></svg>Tìm kinh</a>
+    <a href="#/tu-kinh" data-tab="tu-kinh"><svg><use href="#i-lib"/></svg>Tủ kinh</a>
+  </nav>
+</div>
+
+<dialog id="np" aria-label="Đang phát">
+  <header><button class="ic" data-act="close-np" aria-label="Thu nhỏ"><svg><use href="#i-chev"/></svg></button><a id="npFrom" href="#/"></a><button class="ic" data-act="np-more" aria-label="Thêm"><svg><use href="#i-more"/></svg></button></header>
+  <div class="np-art"><span class="cv" id="npCv"></span></div>
+  <div class="np-main">
+    <div class="np-t"><div><h2 id="npT"></h2><p id="npA"></p></div><button class="ic" id="npFav" data-act="fav-now" aria-label="Yêu thích"><svg><use href="#i-heart"/></svg></button></div>
+    <div class="np-seek"><input id="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Vị trí phát"><div><span id="tNow">0:00</span><span id="tLeft">0:00</span></div></div>
+    <div class="np-ctl">
+      <button class="ic" id="bShuf" data-act="shuffle" aria-label="Phát ngẫu nhiên"><svg><use href="#i-shuffle"/></svg></button>
+      <button class="ic big" data-act="prev" aria-label="Tập trước"><svg><use href="#i-prev"/></svg></button>
+      <button class="ic pp main" data-act="toggle" aria-label="Phát"><svg><use href="#i-play"/></svg></button>
+      <button class="ic big" data-act="next" aria-label="Tập sau"><svg><use href="#i-next"/></svg></button>
+      <button class="ic" id="bRep" data-act="repeat" aria-label="Lặp lại"><svg><use href="#i-repeat"/></svg><em></em></button>
+    </div>
+    <div class="np-skip">
+      <button data-act="skip" data-s="-30" aria-label="Lùi 30 giây">−30</button><button data-act="skip" data-s="-15" aria-label="Lùi 15 giây">−15</button><button data-act="skip" data-s="15" aria-label="Tới 15 giây">+15</button><button data-act="skip" data-s="30" aria-label="Tới 30 giây">+30</button>
+    </div>
+    <div class="np-tools">
+      <button data-act="speed"><b id="spd">1×</b>Tốc độ</button>
+      <button data-act="sleep" id="bSleep"><svg><use href="#i-moon"/></svg><span>Hẹn giờ</span></button>
+      <button data-act="note"><svg><use href="#i-note"/></svg>Ghi chú</button>
+      <button data-act="queue"><svg><use href="#i-list"/></svg>Danh sách</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="au" preload="auto" playsinline></audio>
+<noscript>Ứng dụng cần JavaScript để phát kinh.</noscript>
+<script src="app.js"></script>
+</body>
+</html>
