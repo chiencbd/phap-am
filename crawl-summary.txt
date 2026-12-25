@@ -1,0 +1,34 @@
+Quét https://ph.tinhtong.vn/Home/MP3
+  tầng xong: 1 trang, 0 thư mục có MP3, còn 139 thư mục
+  (dùng Playwright cho trang dựng bằng JavaScript)
+  tầng xong: 140 trang, 128 thư mục có MP3, còn 582 thư mục
+  tầng xong: 722 trang, 701 thư mục có MP3, còn 98 thư mục
+  tầng xong: 820 trang, 799 thư mục có MP3, còn 0 thư mục
+
+Kiểm tra link (all)…
+  đã kiểm tra 1000/6852 link
+  đã kiểm tra 2000/6852 link
+  đã kiểm tra 3000/6852 link
+  đã kiểm tra 4000/6852 link
+  đã kiểm tra 5000/6852 link
+  đã kiểm tra 6000/6852 link
+
+================ THỐNG KÊ ================
+Trang đã đọc            820 (bỏ qua 42 thư mục ngoài phạm vi)
+Đại thừa                  65 bộ    1254 tập
+Tiểu thừa                 76 bộ    3754 tập
+Tuyển tập Dịch giả        83 bộ    1844 tập
+------------------------------------------
+HT. Thích Thiền Tâm       14 bộ     121 tập
+HT. Thích Trí Tịnh        21 bộ     501 tập
+HT. Tuyên Hóa             61 bộ    1429 tập
+HT. Thích Thiện Hoa        9 bộ     298 tập
+------------------------------------------
+TỔNG                     224 bộ    6852 tập
+Bản trùng khác bitrate  63 (đã gộp)
+Loại do ngoài phạm vi   512 thư mục
+Link hỏng đã bỏ         0/6852
+CORS                    audio: không, ảnh: không
+Thời gian               1245 giây
+
+Đã ghi catalog.json (2.39 MB)
