@@ -2,7 +2,7 @@
    Không chặn luồng mp3 trực tuyến: Safari phát thẳng từ máy chủ, nhờ vậy khoá
    màn hình không phụ thuộc vào việc service worker còn sống hay không. */
 const SHELL = 'pa-shell-v1', AUDIO = 'pa-audio', FONT = 'pa-font';
-const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.json', 'catalog.json',
+const FILES = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.json', 'catalog.json', 'overrides.json',
   'img/icon-180.png', 'img/icon-192.png', 'img/icon-512.png', 'img/son-thuy.webp', 'img/bia.webp', 'img/bia-512.png'];
 
 self.addEventListener('install', e => {

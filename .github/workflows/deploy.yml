@@ -22,7 +22,7 @@ jobs:
       url: ${{ steps.page.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.json catalog.json img _site/
+      - run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.json catalog.json overrides.json img _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
@@ -62,7 +62,7 @@ jobs:
           tail -n 80 crawl.log > crawl-summary.txt || true
           git add catalog.json crawl-summary.txt
           git diff --cached --quiet || { git commit -m "Cập nhật danh mục kinh" && git push; } || true
-      - run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.json catalog.json img _site/
+      - run: mkdir _site && cp -r index.html styles.css app.js sw.js manifest.json catalog.json overrides.json img _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -289,7 +289,35 @@ function person(s) {
   t = t.replace(/^Hiệu đính[^:]*:\s*(.+)$/i, '$1').replace(/^[^:]{0,24}dịch( giả)?\s*:\s*/i, '').replace(/\.\s*Hiệu chính.*$/i, '').replace(/\s+dịch$/i, '');
   return t.replace(/\b(Hòa|Hoà) [Tt]hượng\s+/g, 'HT. ').replace(/(^|,\s*)HT\s+/g, '$1HT. ').trim();
 }
+// Tên dịch giả, người đọc ghi ngay trong tên bộ, tên thư mục hoặc tên tập:
+//   "Kinh Đại Bát Niết Bàn - Đoàn Trung Còn dịch", "… _ bản dịch Tuệ Sỹ", "Kinh Lang Gia - HT Thich Duy Luc dich"
+let NAMES = new Map(); // tên không dấu -> tên có dấu, gom từ mọi trang
+const bare = s => plain(s).replace(/^(ht|tt|dd|cs|hoa thuong|thich)\s+/, '').replace(/^thich\s+/, '');
+function learnNames(leaves) {
+  NAMES = new Map();
+  for (const p of leaves) for (const f of [p.meta.translator, p.meta.author]) for (const n of person(f).split(/\s*[,&]\s*/))
+    if (/[^\x00-\x7f]/.test(n) && n.length < 40 && (!NAMES.has(bare(n)) || NAMES.get(bare(n)).length < n.length)) NAMES.set(bare(n), n);
+}
+const accent = n => { n = n.trim(); return /[^\x00-\x7f]/.test(n) ? person(n) : NAMES.get(bare(n)) || ''; };
+function fromNames(p) {
+  const src = [noRate(p.title), noRate(p.path[p.path.length - 1])];
+  if (p.tracks.length === 1) src.push(p.tracks[0].trackTitle);
+  const pick = re => { for (const t of src) { const m = t.match(re); const n = m && accent(m[1]); if (n) return n; } return ''; };
+  const trans = pick(/(?:^|[-–_(]\s*)([^-–_()]{3,40}?)\s+(?:cẩn\s+)?(?:dịch|dich)(?=\s*(?:$|[-–_(),]|và\s))/i) || pick(/bản dịch\s+([^-–_()]{3,40})$/i);
+  const comp = trans ? '' : pick(/[-–_]\s*([^-–_()]{3,40}?)\s+(?:hội tập|hoi tap)/i);
+  let read = pick(/[-–_]\s*(?:giọng đọc\s+)?([^-–_()]{3,40}?)\s+(?:diễn đọc|đọc|tụng)\s*$/i);
+  if (/^(DPA|giọng)/i.test(read)) read = '';
+  return { trans, comp, read };
+}
+
 function credits(p, c) {
+  const w = credit(p, c), n = fromNames(p);
+  if (!w.reader) w.reader = n.read;
+  if (n.trans && !/dịch$/.test(w.by)) { if (!c.master && w.by && w.by !== n.trans && !w.second) w.second = w.by; w.by = n.trans + ' dịch'; }
+  else if (!w.by && n.comp) w.by = n.comp + ' hội tập';
+  return w;
+}
+function credit(p, c) {
   const author = person(p.meta.author), reader = person(p.meta.reader);
   let trans = person(p.meta.translator);
   if (/^(Huy Hồ|Thy Mai|Kim Phượng|Hùng Thanh|Tuấn Anh|Nam Trung)\b/.test(trans) || (trans && reader && reader.includes(trans.split(',')[0].trim()))) trans = ''; // nguồn ghi nhầm người đọc
@@ -302,6 +330,7 @@ function credits(p, c) {
 
 function build(leaves) {
   const rejected = [], groups = new Map(), all = !!args['all-bitrates']; let dup = 0;
+  learnNames(leaves);
   for (const p of leaves) {
     const c = classify(p);
     if (!c) { rejected.push(p.title); continue; }
@@ -331,6 +360,10 @@ function build(leaves) {
   const base = t => plain(t.replace(/\s*\((bản|\d).*?\)$/, '').replace(/\s*-?\s*HT (Thích )?.*$/, '').replace(/ (tập \d+ )?Phần \d+$/i, m => m.replace(/ Phần \d+$/i, '')).replace(/\btập 0/, 'tập '));
   const art = new Map(); for (const a of kept) if (a.coverUrl) art.set(base(a.title) + '|' + a.master, a.coverUrl);
   for (const a of kept) if (!a.coverUrl) a.coverUrl = art.get(base(a.title) + '|' + a.master) || '';
+  // Bản chưa ghi dịch giả, mà mọi bản khác cùng bộ trên trang nguồn đều ghi đúng một người.
+  const work = t => plain(t.replace(/\s+-\s.*$/, '').replace(/\s*\(.*$/, '').replace(/\s+(tập|quyển)\s+\d.*$/i, ''));
+  const by = new Map(); for (const a of kept) if (/dịch$/.test(a.author)) { const k = work(a.title); by.set(k, (by.get(k) || new Set()).add(a.author)); }
+  for (const a of kept) if (!a.author) { const s = by.get(work(a.title)); if (s && s.size === 1) { a.author = [...s][0]; const m = findMaster(a.author); if (m) a.master = m.id; } }
   kept.sort((a, b) => a.title.localeCompare(b.title, 'vi', { numeric: true }));
   return { kept, dup, rejected };
 }

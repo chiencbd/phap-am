@@ -28,9 +28,26 @@ const MASTERS = [['thien-tam', 'HT. Thiền Tâm'], ['tri-tinh', 'HT. Trí Tịn
 const FILTERS = [['', 'Tất cả'], ['dai-thua', 'Đại thừa'], ['tieu-thua', 'Tiểu thừa'], ...MASTERS];
 const pass = (a, f) => !f || (f === 'dai-thua' ? a.category === 'Đại thừa' : f === 'tieu-thua' ? a.category === 'Tiểu thừa' : a.master === f);
 
-function index(c) {
-  cat = c; cat.cors = cat.cors || {};
-  albums.clear(); tracks.clear();
+// Phần chỉnh sửa nằm riêng, không đụng danh mục quét được: siteEdits là tệp
+// overrides.json trên trang (mọi người cùng thấy), myEdits chỉ ở máy này.
+let raw = null, siteEdits = {}, myEdits = store.get('edits', { albums: {}, tracks: {} });
+const keyOf = id => String(id).split('-').pop(); // đuôi mã bộ kinh, không đổi khi đổi tên
+const byKey = new Map();
+const getAlbum = id => albums.get(id) || byKey.get(keyOf(id));
+const merged = () => { const o = { albums: {}, tracks: {} }; for (const k of ['albums', 'tracks']) for (const src of [siteEdits, myEdits]) for (const [id, v] of Object.entries(src[k] || {})) o[k][id] = { ...o[k][id], ...v }; return o; };
+
+function index() {
+  const e = merged(), text = v => typeof v === 'string';
+  cat = { ...raw, cors: raw.cors || {} }; cat.albums = [];
+  for (const src of raw.albums) {
+    const m = e.albums[keyOf(src.albumId)] || {}; if (m.hidden) continue;
+    const a = { ...src }; for (const f of ['title', 'author', 'reader']) if (text(m[f])) a[f] = m[f];
+    a.tracks = src.tracks.map(t => { const id = hash(decodeURI(t.mp3Url)), x = e.tracks[id]; return x ? (x.hidden ? null : { ...t, trackTitle: text(x.title) ? x.title : t.trackTitle }) : t; }).filter(Boolean);
+    if (a.tracks.length) cat.albums.push(a);
+  }
+  if (Object.keys(e.albums).length) cat.albums.sort((x, y) => x.title.localeCompare(y.title, 'vi', { numeric: true }));
+  cat.stats = { albums: cat.albums.length, tracks: cat.albums.reduce((n, a) => n + a.tracks.length, 0) };
+  albums.clear(); tracks.clear(); byKey.clear();
   for (const a of cat.albums) {
     a.key = plain(a.title + ' ' + a.author + ' ' + (a.original || '') + ' ' + (a.reader || ''));
     a.total = 0;
@@ -39,7 +56,7 @@ function index(c) {
       tracks.set(id, { id, album: a, n: i + 1, title: t.trackTitle, url: t.mp3Url, dur: t.duration || 0, key: plain(t.trackTitle) });
       return id;
     });
-    albums.set(a.albumId, a);
+    albums.set(a.albumId, a); byKey.set(keyOf(a.albumId), a);
   }
 }
 
@@ -401,12 +418,13 @@ function find(w) {
 
 function top(title, back) { return `<div class="top" id="top"><button class="ic" data-act="back" data-to="${back}" aria-label="Quay lại">${ic('left')}</button><b>${esc(title)}</b></div>`; }
 function album(id) {
-  const a = albums.get(id); if (!a) return lost();
+  const a = getAlbum(id); if (!a) return lost();
+  id = a.albumId;
   playCtx = { ids: a.ids, name: a.title, href: '#/kinh/' + id };
   const heard = a.ids.filter(i => pos[i] && pos[i][3]).length;
   view.innerHTML = top(a.title, '#/') + `<div class="ah">${cover(a).replace('loading="lazy" ', '')}<div><h1>${esc(a.title)}</h1>${a.author ? `<p class="by">${esc(a.author)}</p>` : ''}
     <p class="mt">${esc([a.category, a.ids.length + ' tập', a.total ? span(a.total) : '', heard ? `đã nghe ${heard}` : ''].filter(Boolean).join(' · '))}</p>${a.original ? `<p class="mt">${esc(a.original)}</p>` : ''}${a.reader ? `<p class="mt">Người đọc: ${esc(a.reader)}</p>` : ''}
-    <div class="acts"><button class="btn" data-act="play-all">${ic('play')}${heard || a.ids.some(i => resumeAt(i)) ? 'Nghe tiếp' : 'Phát tất cả'}</button><button class="ic" data-act="play-shuffle" aria-label="Phát ngẫu nhiên">${ic('shuffle')}</button><button class="ic fav ${fav.includes('a:' + id) ? 'on' : ''}" data-act="fav" data-k="a:${esc(id)}" aria-label="Yêu thích bộ kinh">${ic('heart')}</button><button class="ic" data-act="dl-all" data-id="${esc(id)}" aria-label="${cat.cors.audio === false ? 'Lưu file gốc về máy' : 'Tải cả bộ để nghe khi mất mạng'}">${ic('down')}</button></div><div class="dl" id="dl" data-id="${esc(id)}" hidden></div></div></div>
+    <div class="acts"><button class="btn" data-act="play-all">${ic('play')}${heard || a.ids.some(i => resumeAt(i)) ? 'Nghe tiếp' : 'Phát tất cả'}</button><button class="ic" data-act="play-shuffle" aria-label="Phát ngẫu nhiên">${ic('shuffle')}</button><button class="ic fav ${fav.includes('a:' + id) ? 'on' : ''}" data-act="fav" data-k="a:${esc(id)}" aria-label="Yêu thích bộ kinh">${ic('heart')}</button><button class="ic" data-act="dl-all" data-id="${esc(id)}" aria-label="${cat.cors.audio === false ? 'Lưu file gốc về máy' : 'Tải cả bộ để nghe khi mất mạng'}">${ic('down')}</button><button class="ic" data-act="ed-album" data-id="${esc(id)}" aria-label="Sửa thông tin bộ kinh">${ic('pen')}</button></div><div class="dl" id="dl" data-id="${esc(id)}" hidden></div></div></div>
     ${a.ids.length > 30 ? `<div class="jump"><label class="find">${ic('search')}<input id="jq" type="search" placeholder="Tìm trong ${a.ids.length} tập" aria-label="Tìm trong bộ kinh"></label></div>` : ''}<div id="tks"></div>`;
   tone(a, $('.ah')); paintJob();
   const draw = l => { pagers.forEach(p => p.disconnect()); pagers = []; document.querySelectorAll('.more').forEach(x => x.remove()); $('#tks').innerHTML = ''; paged($('#tks'), l, t => trackRow(t, t.n - 1), 60); };
@@ -425,7 +443,7 @@ function library(tab = 'dang-nghe') {
   } else if (tab === 'playlist') {
     b.innerHTML = `<button class="li" data-act="pl-new"><span class="sq">${ic('plus')}</span><b>Tạo playlist mới</b></button>` + lists.map(l => `<a class="li" href="#/playlist/${l.id}"><span class="sq">${ic('list')}</span><span class="tx"><b>${esc(l.name)}</b><small>${l.tracks.filter(i => tracks.has(i)).length} tập</small></span></a>`).join('');
   } else if (tab === 'yeu-thich') {
-    const as = fav.filter(k => k[0] === 'a').map(k => albums.get(k.slice(2))).filter(Boolean), ts = fav.filter(k => k[0] === 't' && tracks.has(k.slice(2))).map(k => k.slice(2));
+    const as = fav.filter(k => k[0] === 'a').map(k => getAlbum(k.slice(2))).filter(Boolean), ts = fav.filter(k => k[0] === 't' && tracks.has(k.slice(2))).map(k => k.slice(2));
     if (as.length) b.insertAdjacentHTML('beforeend', `<div class="grid" style="padding-top:14px;padding-bottom:14px">${as.map(albCard).join('')}</div>`);
     if (ts.length) rows(ts, 'Yêu thích'); if (!as.length && !ts.length) empty('Chưa có mục yêu thích', 'Chạm hình trái tim ở bộ kinh hoặc tập kinh để giữ lại.');
   } else if (tab === 'ghi-chu') {
@@ -471,8 +489,8 @@ sh.addEventListener('click', e => { if (e.target === sh) sh.close(); });
   np.addEventListener('touchstart', e => { y0 = np.scrollTop <= 0 && !e.target.closest('input') ? e.touches[0].clientY : null; x0 = e.touches[0].clientX; }, { passive: true });
   np.addEventListener('touchend', e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90 && Math.abs(e.changedTouches[0].clientX - x0) < 90) np.close(); });
 }
-let toastTm;
-function toast(s) { const t = $('#toast'); (sh.open ? sh : np.open ? np : document.body).append(t); t.textContent = s; void t.offsetWidth; t.classList.add('show'); clearTimeout(toastTm); toastTm = setTimeout(() => t.classList.remove('show'), 2800); }
+let toastTm; const toastEl = $('#toast'); // giữ sẵn: bảng chọn vẽ lại sẽ gỡ nó khỏi trang
+function toast(s) { const t = toastEl; (sh.open ? sh : np.open ? np : document.body).append(t); t.textContent = s; void t.offsetWidth; t.classList.add('show'); clearTimeout(toastTm); toastTm = setTimeout(() => t.classList.remove('show'), 2800); }
 const op = (act, icon, text, o = {}) => `<button class="op ${o.on ? 'on' : ''}" data-act="${act}"${o.d || ''}>${icon ? ic(icon) : ''}<span>${text}${o.small ? `<small>${o.small}</small>` : ''}</span>${o.on ? ic('check') : ''}</button>`;
 function trackSheet(id) {
   const t = tracks.get(id), d = ` data-id="${id}"`, f = fav.includes('t:' + id), li = playCtx && playCtx.list;
@@ -480,7 +498,7 @@ function trackSheet(id) {
     + (offline.has(id) ? op('t-undl', 'x', 'Xoá bản tải', { d }) : op('t-dl', 'down', cat.cors.audio === false ? 'Lưu file gốc về máy' : 'Tải để nghe khi mất mạng', { d }))
     + (pos[id] && pos[id][3] ? op('t-new', 'back', 'Đánh dấu chưa nghe', { d }) : op('t-done', 'check', 'Đánh dấu đã nghe', { d }))
     + (li && lists.find(l => l.id === li)?.tracks.includes(id) ? op('pl-up', 'prev', 'Đưa lên trên', { d }) + op('pl-rm', 'x', 'Bỏ khỏi playlist này', { d }) : '')
-    + `<a class="op" href="#/kinh/${esc(t.album.albumId)}">${ic('lib')}<span>Mở bộ kinh</span></a>`);
+    + `<a class="op" href="#/kinh/${esc(t.album.albumId)}">${ic('lib')}<span>Mở bộ kinh</span></a>` + op('ed-track', 'pen', 'Sửa tên hoặc xoá tập này', { d }));
 }
 const SUG = ['Thời khóa tụng niệm sáng', 'Thời khóa tụng niệm tối', 'Kinh nghe trước khi ngủ'];
 function nameSheet(title, val, btn, done) {
@@ -490,6 +508,74 @@ function nameSheet(title, val, btn, done) {
 }
 const saveLists = () => store.set('lists', lists);
 function newList(name, id) { const l = { id: Date.now().toString(36), name, tracks: id ? [id] : [] }; lists.unshift(l); saveLists(); sh.close(); toast(id ? `Đã thêm vào ${name}` : `Đã tạo ${name}`); if (!np.open) route(); }
+
+/* ---------------------------------------------------------- chỉnh sửa có mật mã */
+// Mật mã không nằm trong mã nguồn, chỉ có dấu băm PBKDF2-SHA256 kèm muối.
+const LOCK = {"salt": "7YqxXWivIN2oaYUI+Lg6tA==", "it": 600000, "hash": "5dWqNkhSq2WvRP/whiTQED8AIjht90dU1+sF6Fynmhs="};
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let unlocked = false, relock;
+async function checkCode(code) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  const got = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(LOCK.salt), iterations: LOCK.it }, k, 256)), want = b64(LOCK.hash);
+  let d = 0; for (let i = 0; i < want.length; i++) d |= got[i] ^ want[i]; return d === 0;
+}
+const keepOpen = () => { clearTimeout(relock); relock = setTimeout(() => { unlocked = false; }, 15 * 60000); };
+function withCode(then) {
+  if (unlocked) { keepOpen(); return then(); }
+  if (!(window.crypto && crypto.subtle)) return toast('Cần mở bằng địa chỉ https để chỉnh sửa');
+  sheet(`<h3>Nhập mật mã</h3><p>Cần mật mã để sửa hoặc xoá kinh trong thư viện.</p><form autocomplete="off"><input type="password" id="code" inputmode="numeric" autocomplete="off" aria-label="Mật mã" aria-describedby="codeMsg"><div id="codeMsg" role="alert" class="msg"></div><button class="btn w">Mở khoá</button></form>`);
+  const f = $('form', sh), i = $('#code'), msg = $('#codeMsg'), btn = $('.btn', f); i.focus();
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); if (btn.disabled) return;
+    const bad = store.get('bad', { n: 0, until: 0 }), wait = Math.ceil((bad.until - Date.now()) / 1000);
+    if (wait > 0) { msg.textContent = `Sai nhiều lần. Thử lại sau ${wait} giây.`; return; }
+    btn.disabled = true; btn.textContent = 'Đang kiểm tra'; let ok = false;
+    try { ok = await checkCode(i.value.trim()); } catch { /* coi như sai */ }
+    btn.disabled = false; btn.textContent = 'Mở khoá'; i.value = '';
+    if (ok) { store.set('bad', { n: 0, until: 0 }); unlocked = true; keepOpen(); return then(); }
+    const n = bad.n + 1; store.set('bad', { n: n % 5, until: n >= 5 ? Date.now() + 60000 : 0 });
+    msg.textContent = n >= 5 ? 'Sai 5 lần. Thử lại sau 60 giây.' : `Mật mã chưa đúng, còn ${5 - n} lần thử.`; i.focus();
+  });
+}
+function applyEdits() {
+  store.set('edits', myEdits); index();
+  if (cur) { // danh sách đang phát có thể vừa mất một tập
+    const now = cur.id; Q.ids = Q.ids.filter(i => tracks.has(i));
+    if (tracks.has(now) && Q.ids.length) { cur = tracks.get(now); const k = Q.ids.indexOf(now); Q.order = makeOrder(Q.ids, k); Q.i = Math.max(0, Q.order.indexOf(k)); if (Q.href === '#/kinh/' + cur.album.albumId) Q.name = cur.album.title; painted = null; meta(); paint(); }
+    else { wantPlay = false; au.pause(); au.removeAttribute('src'); au.load(); loaded = false; cur = null; Q = { ids: [], order: [], i: 0, name: '', href: '#/' }; $('#mini').hidden = true; if (np.open) np.close(); }
+  }
+  paintModes(); route();
+}
+const srcAlbum = k => raw.albums.find(a => keyOf(a.albumId) === k);
+const srcTrack = id => { for (const a of raw.albums) for (const t of a.tracks) if (hash(decodeURI(t.mp3Url)) === id) return { t, a }; };
+function putEdit(kind, key, patch) { myEdits[kind] = myEdits[kind] || {}; myEdits[kind][key] = { ...myEdits[kind][key], ...patch }; applyEdits(); }
+function editAlbum(id) {
+  const a = getAlbum(id), k = keyOf(id), o = srcAlbum(k), touched = merged().albums[k];
+  sheet(`<h3>Sửa thông tin bộ kinh</h3><form><label>Tiêu đề<input type="text" id="eT" value="${esc(a.title)}" maxlength="200" required></label><label>Người dịch hoặc tác giả<input type="text" id="eA" value="${esc(a.author)}" maxlength="200" placeholder="HT. Thích Trí Tịnh dịch"></label><label>Người đọc<input type="text" id="eR" value="${esc(a.reader)}" maxlength="400"></label><button class="btn w">Lưu thay đổi</button></form>`
+    + (touched ? op('ed-reset', 'back', 'Trả về thông tin gốc', { d: ` data-k="${k}"`, small: esc(o.title) }) : '') + op('ed-del', 'x', 'Xoá khỏi thư viện', { d: ` data-kind="albums" data-k="${k}"` }));
+  $('form', sh).addEventListener('submit', e => { e.preventDefault(); const v = s => $(s).value.replace(/\s+/g, ' ').trim(); if (!v('#eT')) return toast('Tiêu đề không được để trống'); putEdit('albums', k, { title: v('#eT'), author: v('#eA'), reader: v('#eR') }); sh.close(); toast('Đã lưu trên máy này'); });
+}
+function editTrack(id) {
+  const t = tracks.get(id), touched = merged().tracks[id];
+  sheet(`<h3>Sửa tên tập</h3><p>${esc(t.album.title)}</p><form><label>Tên tập<input type="text" id="eT" value="${esc(t.title)}" maxlength="200" required></label><button class="btn w">Lưu thay đổi</button></form>`
+    + (touched ? op('ed-reset', 'back', 'Trả về tên gốc', { d: ` data-t="${id}"`, small: esc(srcTrack(id).t.trackTitle) }) : '') + op('ed-del', 'x', 'Xoá tập này khỏi thư viện', { d: ` data-kind="tracks" data-k="${id}"` }));
+  $('form', sh).addEventListener('submit', e => { e.preventDefault(); const v = $('#eT').value.replace(/\s+/g, ' ').trim(); if (!v) return toast('Tên tập không được để trống'); putEdit('tracks', id, { title: v }); sh.close(); toast('Đã lưu trên máy này'); });
+}
+function manage() {
+  const m = merged(), gone = [];
+  for (const [k, v] of Object.entries(m.albums)) if (v.hidden) { const a = srcAlbum(k); if (a) gone.push(['albums', k, v.title || a.title, 'Cả bộ, ' + a.tracks.length + ' tập']); }
+  for (const [k, v] of Object.entries(m.tracks)) if (v.hidden) { const x = srcTrack(k); if (x) gone.push(['tracks', k, v.title || x.t.trackTitle, x.a.title]); }
+  const n = Object.keys(m.albums).length + Object.keys(m.tracks).length;
+  sheet(`<h3>Quản lý thư viện</h3><p>${n ? `Đã chỉnh ${n} mục.` : 'Chưa chỉnh mục nào. Mở một bộ kinh rồi chạm hình cây bút để sửa.'} Thay đổi được lưu trên máy này. Muốn mọi người cùng thấy thì đưa lên trang.</p>`
+    + (n ? op('ed-copy', 'list', 'Đưa thay đổi lên trang cho mọi người', { small: 'Chép dữ liệu rồi dán vào overrides.json trên GitHub' }) : '')
+    + op('ed-lock', 'moon', 'Khoá lại ngay') + (gone.length ? `<p style="padding-top:14px">Đã xoá khỏi thư viện, chạm để khôi phục:</p>` + gone.map(g => op('ed-back', 'plus', esc(g[2]), { d: ` data-kind="${g[0]}" data-k="${g[1]}"`, small: esc(g[3]) })).join('') : ''));
+}
+const GITHUB = 'https://github.com/chiencbd/phap-am/edit/main/overrides.json';
+function shareEdits() {
+  const m = merged(), json = JSON.stringify({ version: 1, ...m }, null, 1);
+  sheet(`<h3>Đưa thay đổi lên trang</h3><p>1. Chép dữ liệu. 2. Mở overrides.json trên GitHub, xoá hết nội dung cũ, dán vào, chọn Commit changes. Khoảng một phút sau mọi người sẽ thấy.</p><form><textarea id="eJ" readonly aria-label="Dữ liệu chỉnh sửa">${esc(json)}</textarea><button class="btn w">Chép dữ liệu</button><a class="btn q w" href="${GITHUB}" target="_blank" rel="noopener">Mở overrides.json trên GitHub</a></form>`);
+  $('form', sh).addEventListener('submit', async e => { e.preventDefault(); try { await navigator.clipboard.writeText(json); toast('Đã chép'); } catch { $('#eJ').select(); toast('Chạm giữ vào khung rồi chọn Chép'); } });
+}
 
 /* ---------------------------------------------------------- nút bấm */
 const RATES = [.75, 1, 1.25, 1.5, 1.75, 2];
@@ -543,7 +629,13 @@ const act = {
   'pl-del'(b) { sheet(`<h3>Xoá playlist này?</h3><p>Các tập kinh vẫn còn trong thư viện.</p><div class="pad"><button class="btn w" data-act="pl-delok" data-id="${b.dataset.id}">Xoá playlist</button></div>`); },
   'pl-delok'(b) { lists = lists.filter(x => x.id !== b.dataset.id); saveLists(); sh.close(); location.hash = '#/tu-kinh/playlist'; },
   settings() { const L = [['all', 'Để máy tự chọn', 'Đăng ký đủ mọi nút'], ['track', 'Tập trước, tập sau', 'iPhone hiện nút chuyển tập'], ['skip', 'Tua 15 giây', 'iPhone hiện nút tua lùi, tua tới']];
-    sheet(`<h3>Nút trên màn hình khoá</h3><p>iPhone chỉ có chỗ cho một cặp nút cạnh nút phát.</p>` + L.map(l => op('lock', '', l[1], { d: ` data-v="${l[0]}"`, small: l[2], on: set.lock === l[0] })).join('') + `<p style="padding-top:14px">Danh mục cập nhật ${new Date(cat.generatedAt).toLocaleDateString('vi')}: ${cat.stats.albums} bộ, ${cat.stats.tracks.toLocaleString('vi')} tập.</p>`); },
+    sheet(op('manage', 'pen', 'Quản lý thư viện', { small: 'Sửa, khôi phục kinh đã xoá. Cần mật mã.' }) + `<h3 style="padding-top:14px">Nút trên màn hình khoá</h3><p>iPhone chỉ có chỗ cho một cặp nút cạnh nút phát.</p>` + L.map(l => op('lock', '', l[1], { d: ` data-v="${l[0]}"`, small: l[2], on: set.lock === l[0] })).join('') + `<p style="padding-top:14px">Danh mục cập nhật ${new Date(cat.generatedAt).toLocaleDateString('vi')}: ${cat.stats.albums} bộ, ${cat.stats.tracks.toLocaleString('vi')} tập.</p>`); },
+  'ed-album'(b) { const id = b.dataset.id; withCode(() => editAlbum(id)); }, 'ed-track'(b) { const id = b.dataset.id; withCode(() => editTrack(id)); },
+  manage() { withCode(manage); }, 'ed-copy': shareEdits, 'ed-lock'() { unlocked = false; sh.close(); toast('Đã khoá chỉnh sửa'); },
+  'ed-del'(b) { const { kind, k } = b.dataset, name = kind === 'albums' ? getAlbum(k).title : tracks.get(k).title; sheet(`<h3>Xoá khỏi thư viện?</h3><p>${esc(name)}. Bạn có thể khôi phục trong Tủ kinh, Cài đặt, Quản lý thư viện.</p><div class="pad"><button class="btn w" data-act="ed-delok" data-kind="${kind}" data-k="${k}">Xoá khỏi thư viện</button></div>`); },
+  'ed-delok'(b) { if (!unlocked) return; const { kind, k } = b.dataset; sh.close(); if (kind === 'albums' && location.hash.startsWith('#/kinh/')) { history.replaceState(null, '', '#/'); here = null; } putEdit(kind, k, { hidden: true }); toast('Đã xoá khỏi thư viện'); },
+  'ed-back'(b) { if (!unlocked) return; const { kind, k } = b.dataset; putEdit(kind, k, { hidden: false }); toast('Đã khôi phục'); manage(); },
+  'ed-reset'(b) { if (!unlocked) return; const { k, t } = b.dataset; if (t) putEdit('tracks', t, { title: srcTrack(t).t.trackTitle }); else { const o = srcAlbum(k); putEdit('albums', k, { title: o.title, author: o.author, reader: o.reader }); } sh.close(); toast('Đã trả về bản gốc'); },
   lock(b) { set.lock = b.dataset.v; saveSet(); handlers(); sh.close(); toast('Đã đổi nút màn hình khoá'); },
 };
 document.addEventListener('click', e => {
@@ -562,7 +654,7 @@ document.addEventListener('keydown', e => {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   handlers();
   const off = readOffline();
-  try { const r = await fetch('catalog.json'); if (!r.ok) throw 0; index(await r.json()); }
+  try { const r = await fetch('catalog.json'); if (!r.ok) throw 0; raw = await r.json(); try { const o = await fetch('overrides.json'); if (o.ok) siteEdits = await o.json(); } catch { /* chưa có chỉnh sửa chung */ } index(); }
   catch { view.innerHTML = '<div class="empty" style="padding-top:140px"><h3>Chưa mở được danh mục kinh</h3><p style="margin-bottom:16px">Kiểm tra mạng rồi thử lại.</p><button class="btn" onclick="location.reload()">Thử lại</button></div>'; return; }
   await off;
   const last = store.get('last');

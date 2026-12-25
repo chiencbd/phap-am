@@ -23,6 +23,14 @@ node crawler.js --all-bitrates   # giữ cả bản 32, 64 và 128kbps
 
 Mặc định, một bộ có nhiều mức bitrate chỉ giữ một bản, ưu tiên 64kbps. Quét được dưới 20 bộ thì crawler giữ nguyên `catalog.json` cũ. Quy tắc lọc nằm ở đầu tệp: `MASTERS`, `SUTRA_ROOTS`, `SKIP_ROOTS`.
 
+## Sửa và xoá kinh trong ứng dụng
+
+Mở một bộ kinh, chạm hình cây bút, nhập mật mã. Sửa được tiêu đề, người dịch, người đọc, tên từng tập, hoặc xoá khỏi thư viện (khôi phục được trong Tủ kinh, Cài đặt, Quản lý thư viện).
+
+- Thay đổi lưu trên máy đang dùng. Muốn mọi người cùng thấy: *Quản lý thư viện, Đưa thay đổi lên trang*, rồi dán vào `overrides.json` trên GitHub. Lần quét hằng tuần không ghi đè tệp này.
+- Mã nguồn chỉ chứa dấu băm PBKDF2-SHA256 (600.000 vòng, có muối), không chứa mật mã. Sai 5 lần thì khoá 60 giây.
+- Đây là trang tĩnh nên mật mã chỉ chặn việc sửa trong ứng dụng. Thứ bảo vệ nội dung chung là tài khoản GitHub của bạn.
+
 ## Chạy và triển khai
 
 - **Máy của bạn:** `npx serve .` rồi mở địa chỉ hiện ra.
