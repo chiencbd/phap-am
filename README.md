@@ -9,7 +9,7 @@
 | `sw.js`, `manifest.json`, `img/` | Cài ra màn hình chính, nghe khi mất mạng |
 | `.github/workflows/deploy.yml` | Tự quét mỗi tuần và đưa lên GitHub Pages |
 
-`catalog.json` kèm theo là danh mục khởi đầu: 7 bộ, 268 tập, chép từ trang nguồn ngày 25/12/2026. Chạy crawler để có đủ kho.
+`catalog.json` là danh mục đang dùng, GitHub tự quét lại mỗi Chủ nhật; thống kê lần quét gần nhất nằm trong `crawl-summary.txt`. Muốn quét ngay: vào Actions, chọn *Quét kinh và đưa lên mạng*, bấm *Run workflow*, hoặc thêm `[quet]` vào lời nhắn commit.
 
 ## Quét dữ liệu
 
@@ -44,4 +44,4 @@ Nên dùng bản cài này: Safari có thể xoá lịch sử nghe của trang w
 - **Nhỏ dần âm lượng:** iOS không cho trang web chỉnh âm lượng, nên hẹn giờ trên iPhone dừng ngay khi hết giờ. Máy tính và Android có nhỏ dần 10 giây.
 - **AudioContext:** không dùng, vì iOS treo nó khi khoá máy và làm câm tiếng từ máy chủ không có CORS. Ứng dụng dùng một thẻ `<audio>` duy nhất, đổi `src` ngay trong sự kiện `ended`.
 - **Màn hình khoá:** chỉ có chỗ cho một cặp nút cạnh nút phát. Chọn chuyển tập hay tua 15 giây trong Tủ kinh, Cài đặt.
-- **Tải nghe offline:** chỉ được khi máy chủ nguồn cho phép CORS. Nếu không, ứng dụng đưa link file gốc để lưu vào Tệp.
+- **Nghe khi mất mạng:** ph.tinhtong.vn không bật CORS (kiểm tra ngày 25/12/2026) nên ứng dụng không lưu thẳng mp3 được, chỉ đưa link file gốc để lưu vào Tệp. Nếu sau này máy chủ bật CORS, lần quét kế tiếp sẽ tự mở lại nút tải.

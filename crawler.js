@@ -55,19 +55,21 @@ const absUrl = (href, base = START) => {
 };
 
 /* ------------------------------------------------------------ quy tắc lọc */
-// "Thiền Tâm" và "Thiện Tâm" giống nhau khi bỏ dấu, nên chuỗi có dấu được so
-// nguyên dấu; bản không dấu chỉ dùng cho tên thư mục viết không dấu.
+// Tên bỏ dấu dễ nhầm: Thiền Tâm / Thiện Tâm, Thiện Hoa / Thiện Hòa, và "thiền tâm"
+// còn là từ thường. Vì vậy phải kèm danh xưng (HT, Thích, Hòa thượng), và chuỗi
+// có dấu thì so đúng dấu; bản không dấu chỉ dùng cho tên thư mục viết không dấu.
+const TITLE = '(?:ht\\.?|hòa thượng|hoà thượng|thích|đại sư)\\s+';
 const MASTERS = [
-  { id: 'thien-tam', name: 'HT. Thích Thiền Tâm', marked: ['thiền tâm'], bare: ['ht thien tam', 'thich thien tam', 't thien tam'] },
-  { id: 'tri-tinh', name: 'HT. Thích Trí Tịnh', marked: ['trí tịnh'], bare: ['thich tri tinh', 'ht tri tinh'] },
-  { id: 'tuyen-hoa', name: 'HT. Tuyên Hóa', marked: ['tuyên hóa', 'tuyên hoá'], bare: ['ht tuyen hoa', 'thich tuyen hoa'] },
-  { id: 'thien-hoa', name: 'HT. Thích Thiện Hoa', marked: ['thiện hoa'], bare: ['ht thien hoa', 'thich thien hoa'] },
+  { id: 'thien-tam', name: 'HT. Thích Thiền Tâm', marked: 'thiền tâm', bare: ['ht thien tam', 'thich thien tam', 't thien tam'] },
+  { id: 'tri-tinh', name: 'HT. Thích Trí Tịnh', marked: 'trí tịnh', bare: ['thich tri tinh', 'ht tri tinh'] },
+  { id: 'tuyen-hoa', name: 'HT. Tuyên Hóa', marked: 'tuyên h(?:óa|oá)', bare: ['ht tuyen hoa', 'thich tuyen hoa'] },
+  { id: 'thien-hoa', name: 'HT. Thích Thiện Hoa', marked: 'thiện hoa', bare: ['ht thien hoa', 'thich thien hoa'] },
 ];
+for (const m of MASTERS) m.re = new RegExp(TITLE + m.marked + '(?![\\p{L}\\p{M}])', 'iu');
 const findMaster = text => {
-  const l = lower(text), p = ' ' + plain(text) + ' ';
-  const ascii = !/[^\x00-\x7f]/.test(l);
-  return MASTERS.find(m => m.marked.some(x => l.includes(x)))
-    || MASTERS.find(m => m.bare.some(x => p.includes(' ' + x + ' ')) && (ascii || m.id !== 'thien-tam')) || null;
+  const l = lower(text), p = ' ' + plain(text) + ' ', ascii = !/[^\x00-\x7f]/.test(l);
+  // Tên thư mục có thể lẫn dấu: "Bát Nhã Tâm Kinh - HT Tuyen Hoa"
+  return MASTERS.find(m => m.re.test(l)) || MASTERS.find(m => m.bare.some(x => ascii ? p.includes(' ' + x + ' ') : l.includes(x))) || null;
 };
 
 const TIEU_THUA = ['truong bo', 'trung bo', 'tuong ung', 'tang chi', 'tieu bo', 'phap cu', 'tu niem xu', 'chuyen phap luan',
@@ -92,8 +94,10 @@ function allowRoot(seg) {
 /** Trả về {category, master} nếu bộ kinh được giữ, null nếu loại. */
 function classify(page) {
   const segs = page.path, root = segs[1] || '';
-  const credit = [page.meta.author, page.meta.translator].join(' ');
-  const master = findMaster(credit) || findMaster(page.title) || segs.slice(1).map(findMaster).find(Boolean) || null;
+  const byAuthor = findMaster(page.meta.author), byTitle = findMaster(page.title) || segs.slice(1).map(findMaster).find(Boolean) || null;
+  const byTrans = findMaster(page.meta.translator), byTrack = page.tracks.length === 1 ? findMaster(page.tracks[0].trackTitle) : null;
+  const master = byAuthor || byTrans || byTitle || byTrack;
+  const role = !master ? '' : master === byTrans && master !== byAuthor ? 'dịch' : 'tác giả';
   const inSutra = SUTRA_ROOTS.some(r => r.test(root));
   const label = page.title + ' ' + (page.meta.work || '') + ' ' + segs[segs.length - 1];
   if (!inSutra && !master) return null;
@@ -103,7 +107,7 @@ function classify(page) {
   else if (inSutra) category = 'Đại thừa';
   // Bản DỊCH kinh của bốn vị vẫn là kinh; bản giảng giải thì thuộc tuyển tập.
   else if (/^kinh /.test(plain(label)) && has(label, DAI_THUA) && !/giang|luoc giai/.test(plain(label))) category = 'Đại thừa';
-  return { category, master };
+  return { category, master, role };
 }
 
 /* ------------------------------------------------------------ mạng */
@@ -153,9 +157,18 @@ const pOf = href => {
 function cleanTrack(raw, file) {
   let t = nfc(raw || '').trim();
   if (!t) t = nfc(file);
-  t = t.replace(/\.mp3$/i, '').replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
-  const cut = t.replace(/^\d{3,4}\.\d{2,3}[\s_-]+/, '').replace(/^\d{1,3}[\s.\-)]+(?=\D)/, '').trim();
-  return cut || t;
+  t = t.replace(/\.mp3$/i, '').replace(/_/g, ' ').replace(/\b\d{2,3}\s*kb(it|ps)\b/i, '').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^\d{3,4}\.\d{2,3}[\s_-]+/, '').replace(/^\d{1,3}[\s.\-)]+(?=\D)/, '').trim() || t;
+  if (!/[^\x00-\x7f]/.test(t)) { // tên máy, không dấu: tách chữ dính, bỏ gạch nối
+    if (!/ /.test(t)) t = t.replace(/-/g, ' ');
+    t = t.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1 $2').replace(/\s+/g, ' ').trim();
+  }
+  return t;
+}
+/** Tên tập chỉ là mã file (dính liền, không dấu) thì ghi "Phần n" cho dễ đọc. */
+function tidyTracks(list, album) {
+  const junk = t => !/[^\x00-\x7f]/.test(t) && (/^[A-Za-z]{9,}[.\d]/.test(t.replace(/ /g, '')) && t.split(' ').filter(w => /^[A-Za-z]{2,7}$/.test(w)).length < 2 || /^[a-z]{12,}\s?\d+/i.test(t));
+  return list.map((t, i) => ({ trackNumber: i + 1, trackTitle: junk(t.trackTitle) ? (list.length === 1 ? album : 'Phần ' + (i + 1)) : t.trackTitle, mp3Url: t.mp3Url, duration: t.duration }));
 }
 
 function parseTracks(html) {
@@ -256,33 +269,100 @@ const noRate = s => nfc(s).replace(/[\s,_-]*\d{2,3}\s*kb(ps)?\b/i, '').replace(/
 // 64kbps nghe rõ và nhẹ; nếu không có thì lấy mức gần nhất.
 const rateScore = r => r === 64 ? 0 : r === null ? 1.5 : r > 64 ? 1 + r / 1000 : 2 + (64 - r) / 100;
 
+// Vài thư mục ở nguồn đặt tên dính liền, không dấu.
+const RENAME = {
+  '10 phap gioi': 'Mười Pháp Giới', 'batnhatamkinh': 'Bát Nhã Tâm Kinh', 'daibichugianggiai giongnam': 'Đại Bi Chú giảng giải (giọng nam)',
+  'daibichugianggiai giongnu': 'Đại Bi Chú giảng giải (giọng nữ)', 'gaykimcanghet': 'Gậy Kim Cang Hét', 'khaithi5': 'Khai Thị 5', 'khaithi6': 'Khai Thị 6',
+  'kinhdiatang': 'Kinh Địa Tạng', 'phapngu': 'Pháp Ngữ', 'phat thuyet a di da kinh': 'Phật Thuyết A Di Đà Kinh', 'thien': 'Thiền', 'tinh': 'Tịnh Độ, Niệm Phật',
+  'thulangnghiemkinh': 'Thủ Lăng Nghiêm Kinh', 'vankhuyenphatbodetam': 'Văn Khuyến Phát Bồ Đề Tâm',
+};
+function albumTitle(p, master) {
+  const t = noRate(p.title), fix = RENAME[plain(t)];
+  if (fix) return fix + (master ? ' - ' + master.name.replace('HT. ', 'HT ') : '');
+  const full = /DVD$/.test(p.path[p.path.length - 1]) && !/trọn bộ/i.test(t) ? ' (trọn bộ)' : '';
+  return t.replace(/HT Tuyen Hoa/g, 'HT Tuyên Hóa').replace(/\s+_\s+/g, ' - ') + full;
+}
+function person(s) {
+  let t = nfc(s).replace(/["“”]/g, '').trim();
+  if (!t || /^null$/i.test(t)) return '';
+  const viet = t.split(/Việt dịch\s*:/i); if (viet.length > 1) t = viet.pop();
+  t = t.replace(/^Hiệu đính[^:]*:\s*(.+)$/i, '$1').replace(/^[^:]{0,24}dịch( giả)?\s*:\s*/i, '').replace(/\.\s*Hiệu chính.*$/i, '').replace(/\s+dịch$/i, '');
+  return t.replace(/\b(Hòa|Hoà) [Tt]hượng\s+/g, 'HT. ').replace(/(^|,\s*)HT\s+/g, '$1HT. ').trim();
+}
+function credits(p, c) {
+  const author = person(p.meta.author), reader = person(p.meta.reader);
+  let trans = person(p.meta.translator);
+  if (/^(Huy Hồ|Thy Mai|Kim Phượng|Hùng Thanh|Tuấn Anh|Nam Trung)\b/.test(trans) || (trans && reader && reader.includes(trans.split(',')[0].trim()))) trans = ''; // nguồn ghi nhầm người đọc
+  const work = p.title + ' ' + (p.meta.work || '');
+  if (c.master && /^(tieu su|cuoc doi)/.test(plain(work))) return { by: 'Về ' + c.master.name, second: '', reader };
+  if (c.role === 'dịch') return { by: (trans.includes(',') ? trans : c.master.name) + ' dịch', second: author, reader };
+  if (c.master) return { by: c.master.name + (/giảng/i.test(work) ? ' giảng' : ''), second: trans && !findMaster(trans) ? trans + ' dịch' : '', reader };
+  return { by: trans ? trans + ' dịch' : author, second: trans ? author : '', reader };
+}
+
 function build(leaves) {
-  const rejected = [], albums = [];
+  const rejected = [], groups = new Map(), all = !!args['all-bitrates']; let dup = 0;
   for (const p of leaves) {
     const c = classify(p);
     if (!c) { rejected.push(p.title); continue; }
-    const cleanName = noRate(p.title);
-    const translator = p.meta.translator, author = p.meta.author;
-    let by = translator ? translator.replace(/^HT\s+/, 'HT. ') + ' dịch' : author.replace(/^HT\s+/, 'HT. ');
-    if (!by && c.master) by = c.master.name;
-    albums.push({
-      albumId: slug(cleanName) + '-' + hash(p.path.join('*')), title: cleanName, author: by, original: translator ? author : '',
-      reader: p.meta.reader, category: c.category, master: c.master ? c.master.id : '', coverUrl: p.cover || '',
-      bitrate: kbps(p.path[p.path.length - 1]) || kbps(p.path[1]) || null, source: p.url,
-      tracks: p.tracks.map((t, i) => ({ trackNumber: i + 1, trackTitle: t.trackTitle, mp3Url: t.mp3Url, duration: t.duration })),
-    });
+    const title = albumTitle(p, c.master), w = credits(p, c), last = p.path[p.path.length - 1];
+    const a = {
+      albumId: slug(title) + '-' + hash(p.path.join('*')), title, author: w.by, original: w.second, reader: w.reader,
+      category: c.category, master: c.master ? c.master.id : '', coverUrl: p.cover || '', bitrate: kbps(last) || kbps(p.path[1]) || null, source: p.url,
+      tracks: tidyTracks(p.tracks, title),
+    };
+    const k = plain(title); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a);
   }
-  let kept = albums;
-  if (!args['all-bitrates']) {
-    const g = new Map();
-    for (const a of albums) {
-      const k = plain(a.title) + '|' + a.tracks.length;
-      if (!g.has(k) || rateScore(a.bitrate) < rateScore(g.get(k).bitrate)) g.set(k, a);
+  const kept = [], sum = a => a.tracks.reduce((n, t) => n + (t.duration || 0), 0);
+  for (const g of groups.values()) {
+    const out = [];
+    for (const a of g.sort((x, y) => rateScore(x.bitrate) - rateScore(y.bitrate))) {
+      // Cùng tên, tổng thời lượng lệch dưới 4%: cùng một bản thu ở bitrate khác.
+      const same = all ? null : out.find(b => sum(a) && sum(b) ? Math.abs(sum(a) - sum(b)) < .04 * sum(b) : a.tracks.length === b.tracks.length);
+      if (!same) { out.push(a); continue; }
+      dup++;
+      for (const f of ['coverUrl', 'reader', 'original']) if (!same[f]) same[f] = a[f];
+      if (!same.author || (!same.master && a.author && !same.author)) same.author = a.author;
     }
-    kept = [...g.values()];
+    if (out.length > 1) for (const a of out) a.title += out.some(b => b !== a && b.tracks.length === a.tracks.length) ? ` (${a.bitrate || '?'}kbps)` : ` (bản ${a.tracks.length} tập)`;
+    kept.push(...out);
   }
+  // Cùng một bộ, bản này có ảnh bản kia không: mượn ảnh của nhau.
+  const base = t => plain(t.replace(/\s*\((bản|\d).*?\)$/, '').replace(/\s*-?\s*HT (Thích )?.*$/, '').replace(/ (tập \d+ )?Phần \d+$/i, m => m.replace(/ Phần \d+$/i, '')).replace(/\btập 0/, 'tập '));
+  const art = new Map(); for (const a of kept) if (a.coverUrl) art.set(base(a.title) + '|' + a.master, a.coverUrl);
+  for (const a of kept) if (!a.coverUrl) a.coverUrl = art.get(base(a.title) + '|' + a.master) || '';
   kept.sort((a, b) => a.title.localeCompare(b.title, 'vi', { numeric: true }));
-  return { kept, dup: albums.length - kept.length, rejected };
+  return { kept, dup, rejected };
+}
+
+/** Thời lượng từ đầu file mp3, cho các trang một tập không ghi sẵn. */
+function mp3Duration(buf, total) {
+  let o = 0;
+  if (buf.toString('latin1', 0, 3) === 'ID3') o = 10 + ((buf[6] & 127) << 21 | (buf[7] & 127) << 14 | (buf[8] & 127) << 7 | buf[9] & 127);
+  const start = o; if (o >= buf.length - 200) return { need: o };
+  while (o < buf.length - 200 && !(buf[o] === 0xff && (buf[o + 1] & 0xe6) === 0xe2)) o++;
+  if (o >= buf.length - 200) return null;
+  const v1 = (buf[o + 1] >> 3 & 3) === 3, i = buf[o + 2] >> 4, sr = [44100, 48000, 32000][buf[o + 2] >> 2 & 3] / (v1 ? 1 : (buf[o + 1] >> 3 & 3) === 2 ? 2 : 4);
+  const br = (v1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[i];
+  const tag = buf.toString('latin1', o, o + 200), x = Math.max(tag.indexOf('Xing'), tag.indexOf('Info'));
+  if (x > 0 && buf[o + x + 7] & 1) return Math.round(buf.readUInt32BE(o + x + 8) * (v1 ? 1152 : 576) / sr);
+  return br ? Math.round((total - start) * 8 / (br * 1000)) : null;
+}
+async function fillDurations(albums) {
+  const jobs = albums.flatMap(a => a.tracks).filter(t => !t.duration);
+  await pool(jobs, 3, async t => {
+    try {
+      let at = 0;
+      for (let k = 0; k < 2; k++) {
+        const r = await request(t.mp3Url, { headers: { range: `bytes=${at}-${at + 65535}` } }, 2);
+        if (r.status !== 206) { r.body && r.body.cancel(); return; }
+        const total = +(r.headers.get('content-range') || '').split('/')[1], d = mp3Duration(Buffer.from(await r.arrayBuffer()), total - at);
+        if (d && d.need) { at = d.need; continue; }
+        if (d) t.duration = d; return;
+      }
+    } catch { /* để trống, app tự đọc khi phát */ }
+  });
+  return jobs.length;
 }
 
 async function verify(albums) {
@@ -322,6 +402,7 @@ async function main() {
   console.log(`\nKiểm tra link (${VERIFY})…`);
   const v = await verify(kept);
   kept = kept.filter(a => a.tracks.length);
+  await fillDurations(kept);
   const audio = await cors(kept[0] && kept[0].tracks[0].mp3Url);
   const image = await cors((kept.find(a => a.coverUrl) || {}).coverUrl);
 
@@ -353,5 +434,5 @@ async function main() {
   console.log(`\nĐã ghi ${OUT} (${(fs.statSync(OUT).size / 1048576).toFixed(2)} MB)`);
 }
 
-module.exports = { parsePage, classify, findMaster, build, cleanTrack, absUrl, hash, slug, nfc, seconds, MASTERS };
+module.exports = { parsePage, classify, findMaster, build, cleanTrack, absUrl, mp3Duration, hash, slug, nfc, seconds, MASTERS };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

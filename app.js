@@ -270,7 +270,7 @@ async function removeOffline(ids) {
   toast('Đã xoá bản tải'); route();
 }
 function blockedSheet(ids) {
-  sheet(`<h3>Chưa tải vào ứng dụng được</h3><p>Máy chủ ph.tinhtong.vn không cho trang khác sao chép file vào bộ nhớ ứng dụng. Bạn vẫn mở được file gốc và lưu vào Tệp trên iPhone.</p>` +
+  sheet(`<h3>Lưu file gốc về máy</h3><p>Máy chủ ph.tinhtong.vn không cho lưu thẳng vào ứng dụng. Chạm tên tập để mở file gốc, rồi chọn Chia sẻ, Lưu vào Tệp để nghe khi mất mạng.</p>` +
     ids.slice(0, 200).map(id => { const t = tracks.get(id); return `<a class="op" href="${esc(t.url)}" target="_blank" rel="noopener">${ic('down')}<span>${esc(t.title)}</span></a>`; }).join(''));
 }
 function paintJob() {
@@ -406,7 +406,7 @@ function album(id) {
   const heard = a.ids.filter(i => pos[i] && pos[i][3]).length;
   view.innerHTML = top(a.title, '#/') + `<div class="ah">${cover(a).replace('loading="lazy" ', '')}<div><h1>${esc(a.title)}</h1>${a.author ? `<p class="by">${esc(a.author)}</p>` : ''}
     <p class="mt">${esc([a.category, a.ids.length + ' tập', a.total ? span(a.total) : '', heard ? `đã nghe ${heard}` : ''].filter(Boolean).join(' · '))}</p>${a.original ? `<p class="mt">${esc(a.original)}</p>` : ''}${a.reader ? `<p class="mt">Người đọc: ${esc(a.reader)}</p>` : ''}
-    <div class="acts"><button class="btn" data-act="play-all">${ic('play')}${heard || a.ids.some(i => resumeAt(i)) ? 'Nghe tiếp' : 'Phát tất cả'}</button><button class="ic" data-act="play-shuffle" aria-label="Phát ngẫu nhiên">${ic('shuffle')}</button><button class="ic fav ${fav.includes('a:' + id) ? 'on' : ''}" data-act="fav" data-k="a:${esc(id)}" aria-label="Yêu thích bộ kinh">${ic('heart')}</button><button class="ic" data-act="dl-all" data-id="${esc(id)}" aria-label="Tải cả bộ để nghe khi mất mạng">${ic('down')}</button></div><div class="dl" id="dl" data-id="${esc(id)}" hidden></div></div></div>
+    <div class="acts"><button class="btn" data-act="play-all">${ic('play')}${heard || a.ids.some(i => resumeAt(i)) ? 'Nghe tiếp' : 'Phát tất cả'}</button><button class="ic" data-act="play-shuffle" aria-label="Phát ngẫu nhiên">${ic('shuffle')}</button><button class="ic fav ${fav.includes('a:' + id) ? 'on' : ''}" data-act="fav" data-k="a:${esc(id)}" aria-label="Yêu thích bộ kinh">${ic('heart')}</button><button class="ic" data-act="dl-all" data-id="${esc(id)}" aria-label="${cat.cors.audio === false ? 'Lưu file gốc về máy' : 'Tải cả bộ để nghe khi mất mạng'}">${ic('down')}</button></div><div class="dl" id="dl" data-id="${esc(id)}" hidden></div></div></div>
     ${a.ids.length > 30 ? `<div class="jump"><label class="find">${ic('search')}<input id="jq" type="search" placeholder="Tìm trong ${a.ids.length} tập" aria-label="Tìm trong bộ kinh"></label></div>` : ''}<div id="tks"></div>`;
   tone(a, $('.ah')); paintJob();
   const draw = l => { pagers.forEach(p => p.disconnect()); pagers = []; document.querySelectorAll('.more').forEach(x => x.remove()); $('#tks').innerHTML = ''; paged($('#tks'), l, t => trackRow(t, t.n - 1), 60); };
@@ -415,7 +415,7 @@ function album(id) {
 }
 
 function library(tab = 'dang-nghe') {
-  const T = [['dang-nghe', 'Đang nghe'], ['playlist', 'Playlist'], ['yeu-thich', 'Yêu thích'], ['ghi-chu', 'Ghi chú'], ['da-tai', 'Đã tải']];
+  const T = [['dang-nghe', 'Đang nghe'], ['playlist', 'Playlist'], ['yeu-thich', 'Yêu thích'], ['ghi-chu', 'Ghi chú'], ['da-tai', 'Đã tải']].filter(t => t[0] !== 'da-tai' || cat.cors.audio !== false || offline.size);
   view.innerHTML = `<div class="hd"><h1>Tủ kinh</h1><button class="ic" data-act="settings" aria-label="Cài đặt">${ic('gear')}</button></div><div class="seg">${T.map(t => `<a href="#/tu-kinh/${t[0]}" class="${t[0] === tab ? 'on' : ''}">${t[1]}</a>`).join('')}</div><div id="lib"></div>`;
   const b = $('#lib'), empty = (h, p) => { b.insertAdjacentHTML('beforeend', `<div class="empty"><h3>${h}</h3>${p}</div>`); };
   const rows = (ids, name) => { playCtx = { ids, name, href: '#/tu-kinh/' + tab }; const box = document.createElement('div'); box.dataset.al = 1; b.append(box); paged(box, ids.map(i => tracks.get(i)), (t, i) => trackRow(t, i, { album: true, num: i + 1 }), 50); };
@@ -477,7 +477,7 @@ const op = (act, icon, text, o = {}) => `<button class="op ${o.on ? 'on' : ''}" 
 function trackSheet(id) {
   const t = tracks.get(id), d = ` data-id="${id}"`, f = fav.includes('t:' + id), li = playCtx && playCtx.list;
   sheet(`<h3>${esc(t.title)}</h3><p>${esc(t.album.title)}</p>` + op('pl-pick', 'plus', 'Thêm vào playlist', { d }) + op('fav', 'heart', f ? 'Bỏ yêu thích' : 'Yêu thích', { d: ` data-k="t:${id}" data-close="1"` })
-    + (offline.has(id) ? op('t-undl', 'x', 'Xoá bản tải', { d }) : op('t-dl', 'down', 'Tải để nghe khi mất mạng', { d }))
+    + (offline.has(id) ? op('t-undl', 'x', 'Xoá bản tải', { d }) : op('t-dl', 'down', cat.cors.audio === false ? 'Lưu file gốc về máy' : 'Tải để nghe khi mất mạng', { d }))
     + (pos[id] && pos[id][3] ? op('t-new', 'back', 'Đánh dấu chưa nghe', { d }) : op('t-done', 'check', 'Đánh dấu đã nghe', { d }))
     + (li && lists.find(l => l.id === li)?.tracks.includes(id) ? op('pl-up', 'prev', 'Đưa lên trên', { d }) + op('pl-rm', 'x', 'Bỏ khỏi playlist này', { d }) : '')
     + `<a class="op" href="#/kinh/${esc(t.album.albumId)}">${ic('lib')}<span>Mở bộ kinh</span></a>`);
@@ -530,7 +530,7 @@ const act = {
     const mb = Math.round(a.total * (a.bitrate || 64) / 8 / 1000); sheet(`<h3>Tải ${n} tập để nghe khi mất mạng?</h3><p>${a.total ? `Khoảng ${mb.toLocaleString('vi')} MB cho cả bộ. ` : ''}Nên dùng Wi-Fi và giữ ứng dụng mở trong lúc tải.</p><div class="pad"><button class="btn w" data-act="dl-go" data-id="${esc(a.albumId)}">Tải về</button></div>`); },
   'dl-go'(b) { const a = albums.get(b.dataset.id); sh.close(); download(a.ids, a.albumId); },
   'dl-stop'() { job && job.stop(); }, 'dl-del'(b) { removeOffline(albums.get(b.dataset.id).ids); },
-  't-dl'(b) { sh.close(); toast('Đang tải tập kinh'); download([b.dataset.id], null); }, 't-undl'(b) { sh.close(); removeOffline([b.dataset.id]); },
+  't-dl'(b) { sh.close(); if (cat.cors.audio !== false) toast('Đang tải tập kinh'); download([b.dataset.id], null); }, 't-undl'(b) { sh.close(); removeOffline([b.dataset.id]); },
   't-done'(b) { const t = tracks.get(b.dataset.id); pos[t.id] = [0, t.dur, Date.now(), 1]; store.set('pos', pos); sh.close(); refreshRows(); }, 't-new'(b) { delete pos[b.dataset.id]; store.set('pos', pos); sh.close(); refreshRows(); },
   'pl-new'() { nameSheet('Playlist mới', '', 'Tạo playlist', n => newList(n)); },
   'pl-pick'(b) { const id = b.dataset.id; if (!lists.length) return nameSheet('Playlist mới', '', 'Tạo và thêm tập này', n => newList(n, id)); sheet(`<h3>Thêm vào playlist</h3>` + op('pl-newwith', 'plus', 'Tạo playlist mới', { d: ` data-id="${id}"` }) + lists.map(l => op('pl-add', 'list', esc(l.name), { d: ` data-id="${id}" data-l="${l.id}"`, small: l.tracks.length + ' tập', on: l.tracks.includes(id) })).join('')); },

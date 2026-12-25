@@ -33,7 +33,8 @@ jobs:
           artifact_name: trang-nhanh
   day-du:
     needs: nhanh
-    if: ${{ !cancelled() }}
+    # Quét mỗi tuần, khi bấm chạy tay, hoặc khi lời nhắn commit có [quet]
+    if: ${{ !cancelled() && (github.event_name != 'push' || contains(github.event.head_commit.message, '[quet]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 150
     environment:
@@ -50,7 +51,7 @@ jobs:
       - name: Quét ph.tinhtong.vn (nếu lỗi thì giữ danh mục cũ)
         continue-on-error: true
         shell: bash
-        run: node crawler.js | tee crawl.log
+        run: node crawler.js --verify=${{ github.event_name == 'push' && 'sample' || 'all' }} | tee crawl.log
       - name: Ghi thống kê
         if: always()
         run: '{ echo "\`\`\`"; tail -n 60 crawl.log; echo "\`\`\`"; } >> "$GITHUB_STEP_SUMMARY" || true'
