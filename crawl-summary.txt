@@ -1,9 +1,9 @@
 Quét https://ph.tinhtong.vn/Home/MP3
   tầng xong: 1 trang, 0 thư mục có MP3, còn 139 thư mục
   (dùng Playwright cho trang dựng bằng JavaScript)
-  tầng xong: 140 trang, 129 thư mục có MP3, còn 582 thư mục
-  tầng xong: 722 trang, 702 thư mục có MP3, còn 98 thư mục
-  tầng xong: 820 trang, 800 thư mục có MP3, còn 0 thư mục
+  tầng xong: 140 trang, 125 thư mục có MP3, còn 582 thư mục
+  tầng xong: 722 trang, 698 thư mục có MP3, còn 98 thư mục
+  tầng xong: 820 trang, 796 thư mục có MP3, còn 0 thư mục
 
 Kiểm tra link (sample)…
 
@@ -13,16 +13,16 @@ Trang đã đọc            820 (bỏ qua 42 thư mục ngoài phạm vi)
 Tiểu thừa                 76 bộ    3754 tập
 Tuyển tập Dịch giả        79 bộ    1799 tập
 ------------------------------------------
-HT. Thích Thiền Tâm       13 bộ      99 tập
+HT. Thích Thiền Tâm       14 bộ     106 tập
 HT. Thích Trí Tịnh        21 bộ     501 tập
 HT. Tuyên Hóa             58 bộ    1378 tập
 HT. Thích Thiện Hoa        8 bộ     294 tập
 ------------------------------------------
 TỔNG                     218 bộ    6774 tập
 Bản trùng khác bitrate  66 (đã gộp)
-Loại do ngoài phạm vi   516 thư mục
+Loại do ngoài phạm vi   512 thư mục
 Link hỏng đã bỏ         0/218
 CORS                    audio: không, ảnh: không
-Thời gian               471 giây
+Thời gian               381 giây
 
 Đã ghi catalog.json (2.36 MB)
